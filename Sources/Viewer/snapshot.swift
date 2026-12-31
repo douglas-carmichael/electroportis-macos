@@ -3,6 +3,7 @@
 //                    [size=1920x1080] [glow=0.6] [trails=0.5]
 //                    [headroom=1] [frames=1] [part=0,0,1,1]
 // budget=0.1 (ms) makes Mirror believe the GPU is too slow, to try its upscaling.
+// fill=0 frames the picture as the original did.
 // part is the piece of the whole picture to draw, as x,y,width,height.
 // Give frames=60 or more for full trails; above 1, it reports the mean GPU time.
 import CoreGraphics
@@ -45,11 +46,13 @@ enum Snapshot {
 
         var engine = Engine(seed: UInt32(options["seed"] ?? "1")!)
         let first = Int(options["step"] ?? "3000")!
-        for _ in 0..<first { engine.step() }
+        var framing = Framing()
+        for _ in 0..<first { engine.step(); framing.step(engine) }
 
         for i in 0..<frames {
-            if i > 0 { engine.step() }
+            if i > 0 { engine.step(); framing.step(engine) }
             let frame = Renderer.Frame(tiles: engine.tiles(), wheel: engine.wheelAngle(),
+                                       framing: options["fill"] == "0" ? nil : framing,
                                        time: Double(first + i) / 60, headroom: Float(options["headroom"] ?? "1")!,
                                        budget: Double(options["budget"] ?? "16.7")! / 1000)
             let commands = renderer.encode(frame, settings: settings,

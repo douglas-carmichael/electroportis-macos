@@ -27,6 +27,8 @@ final class EPSaverView: ScreenSaverView {
     private var link: CADisplayLink?
     private var engine: Engine?
     private var engineStep = 0
+    private var framing = Framing()
+    private var previousFraming = Framing()
     private var engineSeed: UInt32 = 0
     private var firstFrame: Double?
     private var sheet: NSWindow?
@@ -164,6 +166,7 @@ final class EPSaverView: ScreenSaverView {
         let frame = Renderer.Frame(
             tiles: engine.tiles(at: fraction),
             wheel: engine.wheelAngle(at: fraction),
+            framing: settings.fillsPicture ? .mix(previousFraming, framing, fraction) : nil,
             time: position / 60,
             fade: Float(min(max(time - firstFrame!, 0) / 1.2, 1)),
             headroom: hdr ? Float(screen.maximumExtendedDynamicRangeColorComponentValue) : 1,
@@ -182,10 +185,15 @@ final class EPSaverView: ScreenSaverView {
             engine = Engine(seed: seed)
             engineSeed = seed
             engineStep = 0
+            framing = Framing()
         }
         while engineStep < step {
             engine!.step()
             engineStep += 1
+            if step - engineStep < Framing.memory {
+                previousFraming = framing
+                framing.step(engine!)
+            }
         }
     }
 

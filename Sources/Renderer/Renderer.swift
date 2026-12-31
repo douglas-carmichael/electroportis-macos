@@ -155,6 +155,8 @@ final class Renderer {
     struct Frame {
         var tiles: [Tile]
         var wheel: Float
+        /// How to fill the picture, or nil to frame it as the original did.
+        var framing: Framing?
         var time: Double
         var fade: Float = 1
         var headroom: Float = 1
@@ -183,7 +185,7 @@ final class Renderer {
 
         slotIndex = (slotIndex + 1) % slots.count
         let count = min(frame.tiles.count, Self.maxTiles)
-        fill(slots[slotIndex], with: frame, style: style)
+        fill(slots[slotIndex], with: frame, style: style, aspect: viewport.aspect)
 
         var uniforms = FrameUniforms()
         uniforms.projection = Self.projection(for: viewport)
@@ -212,11 +214,12 @@ final class Renderer {
         return commands
     }
 
-    private func fill(_ slot: Slot, with frame: Frame, style: Style) {
+    private func fill(_ slot: Slot, with frame: Frame, style: Style, aspect: Float) {
         let instances = slot.tiles.contents().bindMemory(to: TileInstance.self, capacity: Self.maxTiles)
         let corners = slot.corners.contents().bindMemory(to: SIMD4<Float>.self, capacity: Self.maxTiles * 4)
 
-        for (i, (tile, matrix)) in Strand.matrices(for: frame.tiles, wheel: frame.wheel).prefix(Self.maxTiles).enumerated() {
+        for (i, (tile, original)) in Strand.matrices(for: frame.tiles, wheel: frame.wheel).prefix(Self.maxTiles).enumerated() {
+            let matrix = frame.framing?.apply(to: original, aspect: aspect) ?? original
             let (fill, line) = style == .classic
                 ? (Color.linearP3(fromSRGB: tile.fill), Color.linearP3(fromSRGB: tile.line))
                 : Color.vivid(tile)
@@ -446,7 +449,7 @@ final class Renderer {
     private static func projection(for v: Viewport) -> simd_float4x4 {
         // The original asks for a 300 degree field of view, which comes out as 60
         // degrees and the picture turned half round; Strand does the turning.
-        let f = Float(3).squareRoot(), near: Float = 0.01
+        let f = Strand.focalLength, near: Float = 0.01
         let p = simd_float4x4(rows: [
             [f / v.aspect, 0, 0, 0],
             [0, f, 0, 0],
@@ -468,6 +471,7 @@ final class Renderer {
 /// The original's matrix stack, worked out per tile.
 enum Strand {
     static let halfSize: Float = 0.1
+    static let focalLength = Float(3).squareRoot()     // 60 degrees
     private static let distance: Float = 4
 
     static func matrices(for tiles: [Tile], wheel: Float) -> [(Tile, simd_float4x4)] {

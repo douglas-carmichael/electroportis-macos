@@ -53,9 +53,10 @@ struct OptionsSheet: View {
                         } minimumValueLabel: { Text("Off") } maximumValueLabel: { Text("Long") }
                         Toggle("Use high dynamic range", isOn: $settings.hdr)
                     }
+                    Toggle("Fill the screen", isOn: $settings.fillsPicture)
                     Picker("Multiple displays", selection: $settings.displays) {
-                        Text("Same on each").tag(DisplayMode.mirrored)
                         Text("Spread across all").tag(DisplayMode.spanned)
+                        Text("Same on each").tag(DisplayMode.mirrored)
                         Text("Different on each").tag(DisplayMode.independent)
                     }
                 }

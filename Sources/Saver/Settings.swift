@@ -9,9 +9,11 @@ enum DisplayMode: String, CaseIterable {
 
 struct Settings: Equatable {
     var render = RenderSettings()
-    var displays = DisplayMode.mirrored
+    var displays = DisplayMode.spanned
     var speed = 1.0
     var hdr = true
+    /// Spread the tiles over the whole picture rather than keep to the middle.
+    var fillsPicture = true
 
     static let speedRange = 0.1...2.0
 
@@ -28,6 +30,7 @@ struct Settings: Equatable {
             speed = min(max(s, Self.speedRange.lowerBound), Self.speedRange.upperBound)
         }
         if let h = defaults.object(forKey: "hdr") as? Bool { hdr = h }
+        if let f = defaults.object(forKey: "fill") as? Bool { fillsPicture = f }
     }
 
     func save(to defaults: UserDefaults) {
@@ -37,6 +40,7 @@ struct Settings: Equatable {
         defaults.set(Double(render.trails), forKey: "trails")
         defaults.set(speed, forKey: "speed")
         defaults.set(hdr, forKey: "hdr")
+        defaults.set(fillsPicture, forKey: "fill")
         defaults.synchronize()
         NotificationCenter.default.post(name: Self.didChange, object: nil)
     }

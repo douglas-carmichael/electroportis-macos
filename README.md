@@ -26,8 +26,12 @@ A build is signed for your own Mac only. To give it to others, sign it with
 | ![Classic style: flat tiles on black](docs/classic.png) | ![Mirror style: reflective tiles with purple outlines](docs/mirror.png) |
 
 All three show the same animation. Options also sets the speed, glow, light
-trails, HDR, and whether several displays show the same picture, one picture
-spread across them, or a different show each.
+trails, HDR, and whether several displays share one picture (the default), show
+the same picture, or have a different show each.
+
+The original's strand keeps to the middle of a wide screen. With "Fill the
+screen" on, as it is to begin with, the tiles spread out to the shape of the
+display, or of all of them together. Turn it off for the original's framing.
 
 ## How it works
 
