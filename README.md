@@ -11,8 +11,14 @@ Metal. Needs macOS 14 or later, and Xcode to build.
 Then choose ElectroPortis in System Settings > Screen Saver. `make uninstall`
 removes it.
 
-A build is signed for your own Mac only. To give it to others, sign it with
-`make SIGN="Developer ID Application: ..."` and notarize it.
+A build is signed for your own Mac only. `make release` makes a zip that opens on
+any Mac, for which you need a paid Apple Developer account. Set up once:
+
+1. In Xcode > Settings > Accounts, select your team, then Manage Certificates,
+   and add a Developer ID Application certificate.
+2. Run `xcrun notarytool store-credentials electroportis` and answer its
+   questions. It needs an app-specific password from account.apple.com or an App
+   Store Connect API key, and keeps it in your keychain.
 
 ## Styles
 
@@ -23,7 +29,7 @@ A build is signed for your own Mac only. To give it to others, sign it with
 
 | Classic | Mirror |
 |---|---|
-| ![Classic style: flat tiles on black](docs/classic.png) | ![Mirror style: reflective tiles with purple outlines](docs/mirror.png) |
+| ![Classic style: flat tiles on black](docs/classic.png) | ![Mirror style: coral and red metal tiles with pale blue outlines](docs/mirror.png) |
 
 All three show the same animation. Options also sets the speed, glow, light
 trails, HDR, and whether several displays share one picture (the default), show

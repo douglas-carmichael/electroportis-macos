@@ -4,14 +4,20 @@
 #   make run      try it in a window (f: full screen, o: options, q: quit)
 #   make -j test  check the animation against the original
 #   make bench    time each style on this Mac's GPU
+#   make release  sign, notarize and zip it for other people's Macs
 
 BUILD    := build
 SAVER    := $(BUILD)/ElectroPortis.saver
 DEST     := $(HOME)/Library/Screen Savers
 MINIMUM  := 14.0
 ARCHS    := arm64 x86_64
-# Ad hoc by default. For other people's Macs: make SIGN="Developer ID Application: ..."
+# Ad hoc: good for this Mac only. `make release` signs with a Developer ID.
 SIGN     := -
+RELEASE_SIGN := Developer ID Application
+# Credentials saved in the keychain by: xcrun notarytool store-credentials electroportis
+NOTARY_PROFILE := electroportis
+VERSION  := $(shell /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
+RELEASE  := $(BUILD)/release
 
 SWIFTC   := xcrun swiftc -O -swift-version 5 -warnings-as-errors
 HOST     := -target $(shell uname -m)-apple-macos$(MINIMUM)
@@ -23,7 +29,7 @@ METALLIB := $(BUILD)/default.metallib
 SNAPSHOT := $(BUILD)/ep-snapshot
 SEEDS    := 1 2 3 1234567 4294967295
 
-.PHONY: all install uninstall run test bench clean $(SEEDS:%=test-%)
+.PHONY: all install uninstall run test bench release clean $(SEEDS:%=test-%)
 .DELETE_ON_ERROR:
 
 all: $(SAVER)
@@ -82,6 +88,26 @@ $(SEEDS:%=test-%): test-%: $(BUILD)/engine-test
 bench: $(SNAPSHOT) $(METALLIB)
 	@for style in classic luminous mirror; do \
 		$(SNAPSHOT) $(METALLIB) $(BUILD)/bench-$$style.png style=$$style size=3840x2160 frames=300; done
+
+# Works on a copy, so the everyday build keeps its own signature. The notary's
+# ticket is stapled on, so the saver also opens on a Mac that is offline.
+release: $(SAVER) test
+	@security find-identity -v -p codesigning | grep -q "$(RELEASE_SIGN)" || \
+		{ echo "No \"$(RELEASE_SIGN)\" certificate in the keychain. See README.md."; exit 1; }
+	@xcrun notarytool history --keychain-profile "$(NOTARY_PROFILE)" >/dev/null 2>&1 || \
+		{ echo "Can't use the notary profile \"$(NOTARY_PROFILE)\". See README.md."; exit 1; }
+	rm -rf $(RELEASE)
+	mkdir -p $(RELEASE)
+	cp -R $(SAVER) $(RELEASE)/
+	codesign --force --options runtime --timestamp --sign "$(RELEASE_SIGN)" $(RELEASE)/ElectroPortis.saver
+	codesign --verify --strict $(RELEASE)/ElectroPortis.saver
+	ditto -c -k --keepParent $(RELEASE)/ElectroPortis.saver $(RELEASE)/upload.zip
+	xcrun notarytool submit $(RELEASE)/upload.zip --keychain-profile "$(NOTARY_PROFILE)" --wait
+	xcrun stapler staple $(RELEASE)/ElectroPortis.saver
+	xcrun stapler validate $(RELEASE)/ElectroPortis.saver
+	rm $(RELEASE)/upload.zip
+	ditto -c -k --keepParent $(RELEASE)/ElectroPortis.saver $(RELEASE)/ElectroPortis-$(VERSION).zip
+	@echo "Ready: $(RELEASE)/ElectroPortis-$(VERSION).zip"
 
 clean:
 	rm -rf $(BUILD)
