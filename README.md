@@ -1,9 +1,14 @@
 # ElectroPortis for macOS
 
 A native macOS screen saver: ElectroPaint's animation in Swift, drawn with
-Metal. Needs macOS 14 or later, and Xcode to build.
+Metal. Needs macOS 14 or later.
 
 ![Luminous style: glowing coloured tiles trailing light](docs/luminous.png)
+
+**[Download the latest version](https://github.com/douglas-carmichael/electroportis-macos/releases/latest)**,
+unzip it and double-click `ElectroPortis.saver` to install it.
+
+To build it yourself you need Xcode:
 
     make install    # build, and install for the current user
     make run        # or try it in a window first (f: full screen, o: options, q: quit)
